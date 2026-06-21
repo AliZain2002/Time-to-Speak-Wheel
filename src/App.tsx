@@ -67,6 +67,18 @@ export default function App() {
   // Hide/Show Organizer console to ensure it's not interactive for the audience
   const [showOrganizerConsole, setShowOrganizerConsole] = useState(false);
 
+  // Set tab name on mount and keep it persistent
+  useEffect(() => {
+    document.title = "Time to Speak Wheel";
+  }, []);
+
+  const handleResetToWheel = () => {
+    if (!isMuted) playButtonFeedback();
+    setInactiveIds(new Set<number>());
+    setState('IDLE');
+    setSelectedTopic(null);
+  };
+
   // Local storage save effect
   useEffect(() => {
     localStorage.setItem('debate_topics_v1', JSON.stringify(topics));
@@ -373,6 +385,16 @@ export default function App() {
 
         {/* Global Controls */}
         <div className="flex items-center gap-3">
+          {/* Quick Clear/Reset All Topics Button */}
+          <button
+            onClick={handleResetToWheel}
+            className="px-3 py-1.5 rounded-xl border border-poster-border bg-poster-card text-poster-gold font-mono text-xs font-extrabold select-none hover:bg-poster-bg hover:text-white transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+            title="Reset All Topics Back to Wheel"
+          >
+            <ListRestart className="w-4 h-4" />
+            <span className="hidden sm:inline">Reset Wheel</span>
+          </button>
+
           {/* Settings Control Toggle for host */}
           <button
             onClick={() => {
