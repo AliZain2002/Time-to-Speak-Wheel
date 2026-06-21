@@ -61,29 +61,29 @@ export default function TimerPanel({
 
   const getPercentageProgress = () => {
     if (state === 'PREP_RUNNING') {
-      return (prepTimeLeft / 30) * 100;
+      return ((30 - prepTimeLeft) / 30) * 100;
     }
     if (state === 'SPEECH_RUNNING') {
-      return (speechTimeLeft / 120) * 100;
+      return ((120 - speechTimeLeft) / 120) * 100;
     }
     return 100;
   };
 
   const strokeDashoffset = circumference - (getPercentageProgress() / 100) * circumference;
 
-  // Dynamic colors based on time thresholds
+  // Dynamic colors based on time thresholds - bright electric projector colors
   const getTimerBorderColor = () => {
     if (state === 'PREP_RUNNING') {
-      if (prepTimeLeft <= 5) return 'text-rose-500 shadow-rose-900/40';
-      if (prepTimeLeft <= 10) return 'text-amber-500 shadow-amber-900/40';
-      return 'text-sky-400 shadow-sky-900/40';
+      if (prepTimeLeft <= 5) return 'text-[#ff2d55] drop-shadow-[0_0_8px_rgba(255,45,85,0.7)]';
+      if (prepTimeLeft <= 10) return 'text-[#ffaa00] drop-shadow-[0_0_8px_rgba(255,170,0,0.7)]';
+      return 'text-[#00bcd4] drop-shadow-[0_0_8px_rgba(0,188,212,0.7)]';
     }
     if (state === 'SPEECH_RUNNING') {
-      if (speechTimeLeft <= 15) return 'text-rose-500 shadow-rose-950/40';
-      if (speechTimeLeft <= 30) return 'text-amber-400 shadow-amber-950/40';
-      return 'text-emerald-400 shadow-emerald-950/40';
+      if (speechTimeLeft <= 15) return 'text-[#ff2d55] drop-shadow-[0_0_8px_rgba(255,45,85,0.7)]';
+      if (speechTimeLeft <= 30) return 'text-[#ffaa00] drop-shadow-[0_0_8px_rgba(255,170,0,0.7)]';
+      return 'text-[#00d26a] drop-shadow-[0_0_8px_rgba(0,210,106,0.7)]';
     }
-    return 'text-amber-400';
+    return 'text-[#ffaa00]';
   };
 
   const getTipForCategory = (category: string) => {
@@ -166,7 +166,7 @@ export default function TimerPanel({
                 cy="88"
                 r={radius}
                 fill="none"
-                stroke="#0c2430"
+                stroke="rgba(244, 235, 208, 0.12)"
                 strokeWidth="10"
               />
               <circle

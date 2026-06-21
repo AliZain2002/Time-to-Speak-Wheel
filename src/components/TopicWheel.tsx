@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Topic } from '../types';
 import { playTick, playButtonFeedback } from '../utils/audio';
+import { Mic } from 'lucide-react';
 
 interface TopicWheelProps {
   topics: Topic[];
@@ -32,14 +33,14 @@ export default function TopicWheel({
   const size = 380;
   const center = size / 2;
   const radius = size / 2 - 15; // padding for outermost ring
-  const numSlices = 20;
-  const sliceAngle = 360 / numSlices; // 18 degrees
+  const numSlices = topics.length || 1;
+  const sliceAngle = 360 / numSlices;
 
   const handleSpin = () => {
     if (disabled || isSpinning) return;
     playButtonFeedback();
 
-    // Select a random topic index (0 to 19)
+    // Select a random topic index (0 to numSlices - 1)
     const activeIndices = topics.map((_, i) => i);
     const randomIndex = activeIndices[Math.floor(Math.random() * activeIndices.length)];
 
@@ -82,11 +83,11 @@ export default function TopicWheel({
       rotationRef.current = currentAngle;
 
       // Track boundary crossing to play tick sound and wobble the physical pointer
-      // Slices boundary occurs every 18 degrees relative to initial 0 degrees.
+      // Slices boundary occurs every sliceAngle degrees relative to initial 0 degrees.
       // Top Pointer is at 270 degrees. 
       // The relative wheel angle at the Pointer is: (270 - currentAngle) % 360
       const pointerAngle = (270 - currentAngle + 720000) % 360;
-      const currentSegment = Math.floor(pointerAngle / 18);
+      const currentSegment = Math.floor(pointerAngle / sliceAngle);
 
       if (currentSegment !== lastSegmentRef.current && lastSegmentRef.current !== -1) {
         playTick();
@@ -117,16 +118,16 @@ export default function TopicWheel({
     requestAnimationFrame(animateWheel);
   };
 
-  // Dynamic color matching the poster's rich vintage organic palette
+  // Ultra-bright high-contrast vibrant colors designed specifically for washed-out projector screens
   const getPosterCategoryColor = (category: string) => {
     switch (category) {
-      case 'Technology': return '#1e5361';   // Vintage Petrol Teal
-      case 'Relationships': return '#b34524';// Terracotta Rose
-      case 'Family': return '#cc8d25';       // Golden Ochre
-      case 'Society': return '#b82d25';      // Crimson Fire
-      case 'Ethics': return '#2f6b50';       // Sage Green
-      case 'Education': return '#1f385c';     // Indigo Navy
-      default: return '#1c495e';
+      case 'Technology': return '#00bcd4';   // Extremely Bright Electric Cyan
+      case 'Relationships': return '#ff2d55';// Vibrant Hot Magenta Rose
+      case 'Family': return '#ffaa00';       // Glowing Sunflower Amber Yellow
+      case 'Society': return '#ff3b30';      // Intense Coral Red / Crimson
+      case 'Ethics': return '#00d26a';       // High-Luminance Emerald Green
+      case 'Education': return '#5856d6';    // Rich Deep Violet Blue
+      default: return '#0ea5e9';
     }
   };
 
@@ -145,10 +146,10 @@ export default function TopicWheel({
       const x2 = center + radius * Math.cos(endRad);
       const y2 = center + radius * Math.sin(endRad);
 
-      // Radial layout for text at the slice midpoint
+      // Radial layout for text at the slice midpoint - deep insertion for maximum digit space
       const midDeg = startDeg + sliceAngle / 2;
       const midRad = (midDeg * Math.PI) / 180;
-      const labelRadius = radius * 0.76;
+      const labelRadius = radius * 0.73;
       const tx = center + labelRadius * Math.cos(midRad);
       const ty = center + labelRadius * Math.sin(midRad);
 
@@ -162,28 +163,28 @@ export default function TopicWheel({
           <path
             d={`M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2} Z`}
             fill={sliceColor}
-            stroke="#0c2430"
-            strokeWidth="2.5"
-            opacity={isSpinning ? 0.9 : isSelected ? 1 : 0.7}
+            stroke="#0a1923"
+            strokeWidth="3"
+            opacity={isSpinning ? 0.95 : isSelected ? 1 : 0.85}
             className="transition-all duration-300 transform"
           />
           
-          {/* Radial label Group rotated dynamically */}
+          {/* Radial label Group rotated dynamically - Scaled layout for high projector legibility */}
           <g transform={`translate(${tx}, ${ty}) rotate(${midDeg + 90})`}>
             <circle
-              r="11"
-              fill="#0c2430"
-              stroke="#f4ebd0"
-              strokeWidth="1.5"
-              className="shadow-sm"
+              r="18"
+              fill="#ffffff"
+              stroke="#0a1923"
+              strokeWidth="2.5"
+              className="shadow-md"
             />
             <text
               textAnchor="middle"
-              alignmentBaseline="middle"
-              y="1"
-              fill="#f4ebd0"
-              fontSize="11px"
-              fontFamily="monospace"
+              alignmentBaseline="central"
+              y="0"
+              fill="#0a1923"
+              fontSize="18px"
+              fontFamily="system-ui, Inter, -apple-system, sans-serif"
               fontWeight="900"
             >
               {topic.id}
@@ -194,7 +195,7 @@ export default function TopicWheel({
     });
   };
 
-  // Build the outer ring led dots (20 lights on the rim)
+  // Build the outer ring led dots (equal dynamically to segment numbers)
   const renderLedDots = () => {
     const dots = [];
     for (let i = 0; i < numSlices; i++) {
@@ -209,13 +210,13 @@ export default function TopicWheel({
           key={`led-${i}`}
           cx={dx}
           cy={dy}
-          r="3"
+          r="4.5"
           className={`${
             isSpinning
               ? i % 2 === 0
                 ? 'animate-led-even shadow-glow-amber'
                 : 'animate-led-odd'
-              : 'fill-poster-cream/80'
+              : 'fill-poster-cream'
           } transition-all duration-200`}
         />
       );
@@ -280,30 +281,32 @@ export default function TopicWheel({
             className={`
               pointer-events-auto
               relative
-              w-[90px] h-[90px]
+              w-[96px] h-[96px]
               rounded-full
-              border-[5px] border-poster-bg
+              border-[6px] border-poster-bg
               bg-gradient-to-br from-poster-cream via-white to-poster-gold
-              text-poster-bg font-display font-black text-xs tracking-wider uppercase
-              flex flex-col items-center justify-center gap-0.5
-              shadow-[0_10px_25px_rgba(217,155,38,0.55),_inset_0_2px_4px_rgba(255,255,255,0.7)]
+              text-poster-bg font-sans font-black text-xs tracking-wider uppercase
+              flex flex-col items-center justify-center
+              shadow-[0_12px_28px_rgba(217,155,38,0.55),_inset_0_2px_4px_rgba(255,255,255,0.8)]
               active:scale-95 hover:scale-105 active:shadow-[0_4px_10px_rgba(217,155,38,0.3)]
               disabled:from-poster-card disabled:via-poster-bg disabled:to-poster-bg
               disabled:text-poster-cream/30 disabled:border-poster-border disabled:shadow-none disabled:scale-100
               transition-all duration-300 select-none cursor-pointer
+              overflow-hidden
             `}
           >
             {/* Gloss shine reflection overlay */}
-            <div className="absolute inset-0.5 rounded-full bg-gradient-to-b from-white/40 to-transparent h-1/2 select-none pointer-events-none" />
+            <div className="absolute inset-0.5 rounded-full bg-gradient-to-b from-white/50 to-transparent h-1/2 select-none pointer-events-none" />
             
-            <span className="text-[10px] font-sans font-extrabold tracking-widest text-poster-bg/75">TAP TO</span>
-            <span className="text-[16px] font-black tracking-wide">SPIN</span>
+            <Mic className="w-5 h-5 text-poster-bg stroke-[2.5] mt-1 relative z-10" />
+            
+            <span className="text-[14px] font-black tracking-widest mt-0.5 relative z-10">SPIN</span>
           </button>
         </div>
 
         {/* Center Golden Axle Core Frame ring (aesthetic) */}
         <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
-          <div className="w-[106px] h-[106px] rounded-full bg-poster-card border-2 border-poster-gold shadow-lg" />
+          <div className="w-[112px] h-[112px] rounded-full bg-poster-card border-2 border-poster-gold shadow-lg" />
         </div>
       </div>
 
