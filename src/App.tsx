@@ -4,6 +4,7 @@ import { TOPICS_DATA } from './data';
 import TopicWheel from './components/TopicWheel';
 import TimerPanel from './components/TimerPanel';
 import TopicList from './components/TopicList';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   playTick,
   playButtonFeedback,
@@ -264,7 +265,7 @@ export default function App() {
     setPrepTimeLeft(30);
     setSpeechTimeLeft(120);
     setIsTimerPaused(false);
-    setState('TOPIC_SHOWN');
+    setState('PREP_RUNNING');
     
     // Auto-remove standard selected topics from active options and queue
     setInactiveIds((prev) => {
@@ -430,14 +431,20 @@ export default function App() {
 
       {/* CORE DISPLAY STAGE */}
       <main className="max-w-7xl mx-auto px-4 py-6 sm:py-10 flex-grow w-full flex flex-col gap-10" id="main-content-layout">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start justify-center">
-          
-          {/* LEFT PANEL: Interactive mechanical wheel spinner */}
-          <section className="lg:col-span-5 flex flex-col items-center justify-center" id="wheel-layout-area">
-            <div className="w-full max-w-sm flex flex-col items-center">
-              
-              {/* Spinning wheel container */}
-              <div className="relative mb-4">
+        <AnimatePresence mode="wait">
+          {/* If no topic is active (IDLE or SPINNING), show the big centered wheel */}
+          {!(state !== 'IDLE' && state !== 'SPINNING') ? (
+            <motion.div
+              key="centered-wheel"
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: -15 }}
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-col items-center justify-center py-6 sm:py-12 max-w-xl mx-auto w-full select-none"
+              id="centered-wheel-view"
+            >
+              {/* Big Spinning wheel container with responsive scaling */}
+              <div className="relative mb-12 transform scale-110 sm:scale-120 md:scale-125 lg:scale-135 transition-all duration-300 origin-center">
                 <TopicWheel
                   topics={activeTopicsPool}
                   isSpinning={state === 'SPINNING'}
@@ -449,64 +456,79 @@ export default function App() {
               </div>
 
               {/* Pool info metrics card - Styled with poster palette */}
-              <div className="w-full bg-poster-card/50 border border-poster-border/40 rounded-2xl p-3.5 text-center flex items-center justify-center gap-4 text-xs font-mono text-poster-cream/80">
+              <div className="w-full bg-poster-card/50 border border-poster-border/40 rounded-2xl p-4 text-center flex items-center justify-center gap-6 text-xs font-mono text-poster-cream/80 max-w-sm shadow-xl mt-6">
                 <div className="flex flex-col items-center">
                   <span className="text-poster-gold font-black text-sm">{activeTopicsPool.length}</span>
-                  <span className="text-[9px] text-poster-cream/50 uppercase tracking-wider mt-0.5 font-bold font-bold">Active Options</span>
+                  <span className="text-[9px] text-poster-cream/50 uppercase tracking-widest mt-0.5 font-bold">Active Options</span>
                 </div>
                 <div className="h-6 w-[1px] bg-poster-border/40" />
                 <div className="flex flex-col items-center">
                   <span className="text-poster-cream font-bold text-sm">30s</span>
-                  <span className="text-[9px] text-poster-cream/50 uppercase tracking-wider mt-0.5 font-bold font-bold">Prep Block</span>
+                  <span className="text-[9px] text-poster-cream/50 uppercase tracking-widest mt-0.5 font-bold">Prep Block</span>
                 </div>
                 <div className="h-6 w-[1px] bg-poster-border/40" />
                 <div className="flex flex-col items-center">
                   <span className="text-poster-cream font-bold text-sm">2m</span>
-                  <span className="text-[9px] text-poster-cream/50 uppercase tracking-wider mt-0.5 font-bold font-bold">Speaker Limit</span>
+                  <span className="text-[9px] text-poster-cream/50 uppercase tracking-widest mt-0.5 font-bold">Speaker Limit</span>
                 </div>
               </div>
+            </motion.div>
+          ) : (
+            /* When selection is active, show the 2-column layout (the timer box "comes in") */
+            <motion.div
+              key="split-timer"
+              initial={{ opacity: 0, scale: 0.98, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.98, y: -15 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center justify-center w-full"
+              id="active-timer-split-layout"
+            >
+              
+              {/* LEFT PANEL: Smaller secondary-stage wheel for visual reference */}
+              <section className="lg:col-span-5 flex flex-col items-center justify-center w-full" id="wheel-layout-area-split">
+                <div className="w-full max-w-sm flex flex-col items-center">
+                  <div className="relative mb-4 transform scale-90 sm:scale-95 transition-all duration-350 origin-center opacity-80 pointer-events-none">
+                    <TopicWheel
+                      topics={activeTopicsPool}
+                      isSpinning={state === 'SPINNING'}
+                      onSpinStart={handleSpinStart}
+                      onSpinEnd={handleSpinEnd}
+                      disabled={true}
+                      selectedTopicId={selectedTopic?.id || null}
+                    />
+                  </div>
 
-            </div>
-          </section>
-
-          {/* RIGHT PANEL: Sequence countdown timers and instructions */}
-          <section className="lg:col-span-7 flex flex-col items-center justify-center w-full" id="timer-layout-area">
-            {state === 'IDLE' || state === 'SPINNING' ? (
-              // Empty/Waiting board state - Custom styled for public live layout
-              <div className="w-full max-w-xl bg-poster-card/30 border-2 border-poster-border border-dashed rounded-3xl p-10 text-center flex flex-col items-center justify-center min-h-[360px] select-none">
-                <div className="w-16 h-16 rounded-full bg-poster-bg border border-poster-border flex items-center justify-center text-poster-gold mb-4 animate-bounce duration-1000">
-                  <Mic className="w-7 h-7 stroke-[2.5]" />
+                  <div className="w-full max-w-xs bg-poster-card/30 border border-poster-border/30 rounded-xl p-2 text-center flex items-center justify-center gap-2 text-[10px] font-mono text-poster-cream/60">
+                    <span>🔒 Selection Completed</span>
+                  </div>
                 </div>
-                <h2 className="font-display font-black text-2xl text-poster-cream uppercase tracking-wider mb-2">
-                  Ready to Speak
-                </h2>
-                <p className="text-xs text-poster-cream/80 max-w-sm leading-relaxed mb-6 font-medium">
-                  Press the sparkling center <strong className="text-poster-gold font-bold">"SPIN"</strong> button inside the wheel to pick an event topic and begin the speaker check.
-                </p>
-              </div>
-            ) : (
-              // Active interactive sequential timer controls
-              <TimerPanel
-                state={state}
-                selectedTopic={selectedTopic}
-                prepTimeLeft={prepTimeLeft}
-                speechTimeLeft={speechTimeLeft}
-                countdownNum={countdownNum}
-                isTimerPaused={isTimerPaused}
-                onStartPrep={startPrepTimer}
-                onPauseToggle={handleSpacebarToggle}
-                onSkipPrep={() => {
-                  if (!isMuted) playButtonFeedback();
-                  setState('PREP_DONE');
-                }}
-                onStartSpeech={startSpeechCountdown}
-                onSkipSpeech={handleSpeechFinished}
-                onReset={handleResetBoard}
-              />
-            )}
-          </section>
+              </section>
 
-        </div>
+              {/* RIGHT PANEL: Slide-in active timer panel container */}
+              <section className="lg:col-span-7 flex flex-col items-center justify-center w-full" id="timer-layout-area-split">
+                <TimerPanel
+                  state={state}
+                  selectedTopic={selectedTopic}
+                  prepTimeLeft={prepTimeLeft}
+                  speechTimeLeft={speechTimeLeft}
+                  countdownNum={countdownNum}
+                  isTimerPaused={isTimerPaused}
+                  onStartPrep={startPrepTimer}
+                  onPauseToggle={handleSpacebarToggle}
+                  onSkipPrep={() => {
+                    if (!isMuted) playButtonFeedback();
+                    setState('PREP_DONE');
+                  }}
+                  onStartSpeech={startSpeechCountdown}
+                  onSkipSpeech={handleSpeechFinished}
+                  onReset={handleResetBoard}
+                />
+              </section>
+
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* BOTTOM SECTION: Configurable Speaking card directory (Only visible if toggled by organizer/host) */}
         {showOrganizerConsole && (

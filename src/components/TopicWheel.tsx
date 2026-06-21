@@ -22,7 +22,6 @@ export default function TopicWheel({
   const wheelRef = useRef<SVGSVGElement>(null);
   const pointerRef = useRef<HTMLDivElement>(null);
   const [rotation, setRotation] = useState(0);
-  const [isWobbling, setIsWobbling] = useState(false);
   const rotationRef = useRef(0);
   const prevSelectedId = useRef<number | null>(null);
 
@@ -91,8 +90,18 @@ export default function TopicWheel({
 
       if (currentSegment !== lastSegmentRef.current && lastSegmentRef.current !== -1) {
         playTick();
-        setIsWobbling(true);
-        setTimeout(() => setIsWobbling(false), 80);
+        if (pointerRef.current) {
+          pointerRef.current.animate([
+            { transform: 'translateX(-50%) rotate(0deg)' },
+            { transform: 'translateX(-50%) rotate(-15deg)' },
+            { transform: 'translateX(-50%) rotate(10deg)' },
+            { transform: 'translateX(-50%) rotate(-3deg)' },
+            { transform: 'translateX(-50%) rotate(0deg)' }
+          ], {
+            duration: 110,
+            easing: 'ease-out'
+          });
+        }
       }
       lastSegmentRef.current = currentSegment;
 
@@ -203,9 +212,9 @@ export default function TopicWheel({
           r="3"
           className={`${
             isSpinning
-              ? i % 2 === Math.floor(Date.now() / 150) % 2
-                ? 'fill-poster-gold shadow-glow-amber'
-                : 'fill-poster-cream/40'
+              ? i % 2 === 0
+                ? 'animate-led-even shadow-glow-amber'
+                : 'animate-led-odd'
               : 'fill-poster-cream/80'
           } transition-all duration-200`}
         />
@@ -225,9 +234,7 @@ export default function TopicWheel({
         {/* Physical Top Pointer Flag - Perfectly Horizontally Centered and Shifted Downwards */}
         <div
           ref={pointerRef}
-          className={`absolute top-[10px] left-1/2 z-40 transition-all ${
-            isWobbling ? 'scale-y-[0.8] scale-x-[1.2] origin-top rotate-[-12deg]' : 'rotate-0 scale-100'
-          }`}
+          className="absolute top-[10px] left-1/2 z-40 origin-top -translate-x-1/2"
           style={{ width: 0, height: 0 }}
         >
           {/* Solid golden triangle needle pointing inwards */}
