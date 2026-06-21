@@ -1,0 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-poster-bg: #0c2430;
+  --color-poster-card: #133c52;
+  --color-poster-border: #1d4e68;
+  --color-poster-cream: #f4ebd0;
+  --color-poster-gold: #d99b26;
+  --color-poster-orange: #e6511b;
+}
+
+/* Custom animation for ticking effect */
+@keyframes tick-animation {
+  0% { transform: translateY(-50%) rotate(0deg); }
+  50% { transform: translateY(-50%) rotate(-15deg); }
+  100% { transform: translateY(-50%) rotate(0deg); }
+}
+
+.animate-tick {
+  animation: tick-animation 0.15s ease-out;
+}
+
+/* Custom styles for the wheel and indicators */
+.wheel-gradient-border {
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+}
+
+/* Ensure nice focus states and smooth scaling */
+button, select, input {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+

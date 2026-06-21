@@ -1,0 +1,6 @@
+{
+  "name": "Time to Speak",
+  "description": "A customized topic spinner and structured timeline display built for live presentation stages and debate checks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
