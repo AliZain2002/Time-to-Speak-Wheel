@@ -26,7 +26,14 @@ import {
   ListRestart,
   Settings,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Lock,
+  Unlock,
+  KeyRound,
+  ShieldCheck,
+  LogOut,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 
 export default function App() {
@@ -72,6 +79,19 @@ export default function App() {
 
   // Fullscreen / Projector Mode state
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Admin Authentication states
+  const [isAdmin, setIsAdmin] = useState(() => {
+    try {
+      return localStorage.getItem('isTeamAdmin') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
   // Set tab name on mount and keep it persistent
   useEffect(() => {
@@ -127,6 +147,41 @@ export default function App() {
     setInactiveIds(new Set<number>());
     setState('IDLE');
     setSelectedTopic(null);
+  };
+
+  const handleAdminLogin = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!isMuted) playButtonFeedback();
+    
+    const cleanPassword = passwordInput.trim();
+    if (cleanPassword === '2672026') {
+      setIsAdmin(true);
+      setShowLoginModal(false);
+      setLoginError('');
+      setPasswordInput('');
+      try {
+        localStorage.setItem('isTeamAdmin', 'true');
+      } catch {}
+      setShowOrganizerConsole(false);
+      // Trigger a confetti pop for successful login!
+      confetti({
+        particleCount: 40,
+        spread: 60,
+        origin: { y: 0.8 },
+        colors: ['#d99b26', '#f4ebd0', '#0ea5e9']
+      });
+    } else {
+      setLoginError('Invalid Password. Please try again.');
+    }
+  };
+
+  const handleAdminLogout = () => {
+    if (!isMuted) playButtonFeedback();
+    setIsAdmin(false);
+    setShowOrganizerConsole(false);
+    try {
+      localStorage.setItem('isTeamAdmin', 'false');
+    } catch {}
   };
 
   // Local storage save effect
@@ -414,6 +469,112 @@ export default function App() {
   // Determine active pool (filter out disabled topics)
   const activeTopicsPool = topics.filter((t) => !inactiveIds.has(t.id));
 
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-poster-bg text-poster-cream font-sans relative flex flex-col justify-between items-center px-4 py-8 overflow-hidden select-none" id="admin-gate-screen">
+        {/* Ambient background glows */}
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-poster-gold/10 rounded-full blur-3xl pointer-events-none select-none" />
+        <div className="absolute -bottom-10 left-1/4 w-[400px] h-[400px] bg-poster-orange/5 rounded-full blur-3xl pointer-events-none select-none" />
+        
+        {/* Top bar with simple logo / reference */}
+        <div className="w-full max-w-lg mt-4 text-center">
+          <p className="text-[11.5px] font-mono tracking-[0.35em] text-poster-gold uppercase font-black">
+            Inaara Garden REC Presents
+          </p>
+        </div>
+
+        {/* Central Card */}
+        <div className="w-full max-w-md my-auto relative z-10">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 25 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full bg-poster-card border-2 border-poster-gold rounded-3xl p-8 shadow-2xl relative overflow-hidden"
+          >
+            {/* Shimmer flare line */}
+            <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-poster-gold to-transparent" />
+            
+            {/* Icon Lock header */}
+            <div className="text-center mb-6">
+              <motion.div 
+                animate={{ scale: [1, 1.05, 1] }}
+                transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
+                className="w-16 h-16 bg-poster-gold/10 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-poster-gold/30"
+              >
+                <KeyRound className="w-7 h-7 text-poster-gold" />
+              </motion.div>
+              
+              <h2 className="text-2xl font-display font-black text-poster-cream tracking-tight uppercase">
+                Time To Speak
+              </h2>
+              <p className="text-xs text-poster-cream/60 tracking-wider font-mono mt-1.5 uppercase font-bold text-poster-gold">
+                Admin Security Lock
+              </p>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleAdminLogin} className="space-y-5">
+              <div>
+                <label htmlFor="gate-password" className="block text-xs font-mono text-poster-gold uppercase tracking-widest mb-2 font-bold select-none">
+                  Enter Event Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="gate-password"
+                    type={showPassword ? "text" : "password"}
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    placeholder="Enter admin password..."
+                    autoFocus
+                    className="w-full bg-poster-bg text-poster-cream px-4 py-3.5 rounded-2xl border border-poster-border focus:outline-none focus:border-poster-gold focus:ring-1 focus:ring-poster-gold font-sans tracking-wide pr-12 text-base transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-poster-cream/40 hover:text-poster-cream transition-colors cursor-pointer animate-fadeIn"
+                    title={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+              </div>
+
+              {loginError && (
+                <motion.p
+                  initial={{ scale: 0.95, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="text-xs text-[#ff2d55] font-mono font-bold text-center bg-[#ff2d55]/15 py-2.5 px-4 rounded-xl border border-[#ff2d55]/30"
+                >
+                  ⚠️ {loginError}
+                </motion.p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full py-4 bg-poster-gold hover:bg-poster-gold/90 text-poster-bg rounded-2xl text-sm font-mono font-black uppercase tracking-wider transition-all hover:scale-[1.02] active:scale-95 shadow-[0_8px_20px_rgba(217,155,38,0.25)] cursor-pointer"
+              >
+                Unlock Platform
+              </button>
+            </form>
+
+            <div className="mt-8 pt-6 border-t border-poster-border/40 text-center">
+              <span className="text-[10px] font-mono text-poster-cream/40 uppercase tracking-widest block leading-relaxed">
+                Authorized Event Console Credentials Required
+              </span>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Footer info line */}
+        <div className="w-full text-center mb-4">
+          <p className="text-[10px] font-mono text-poster-cream/30 tracking-widest uppercase">
+            Inaara Garden REC &bull; Session Control v2.4 &bull; June 2026
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`min-h-screen bg-poster-bg text-poster-cream font-sans selection:bg-poster-gold selection:text-poster-bg relative flex flex-col justify-between transition-all duration-300 ${isFullscreen ? 'fixed inset-0 w-screen h-screen z-50 overflow-y-auto pb-12' : ''}`} id="app-root-container">
       {/* Background Decorative Cosmic Starburst Highlights */}
@@ -451,18 +612,38 @@ export default function App() {
           <button
             onClick={() => {
               if (!isMuted) playButtonFeedback();
-              setShowOrganizerConsole((prev) => !prev);
+              if (isAdmin) {
+                setShowOrganizerConsole((prev) => !prev);
+              } else {
+                setShowLoginModal(true);
+              }
             }}
             className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer text-xs font-mono font-extrabold select-none ${
               showOrganizerConsole
                 ? 'bg-poster-gold text-poster-bg border-poster-gold shadow-lg hover:scale-105 active:scale-95'
-                : 'bg-poster-card text-poster-cream/80 border-poster-border hover:bg-poster-bg hover:text-white hover:scale-105 active:scale-95'
+                : 'bg-poster-card text-[#f4ebd0]/80 border-poster-border hover:bg-poster-bg hover:text-white hover:scale-105 active:scale-95'
             }`}
             title={showOrganizerConsole ? 'Hide Host Configuration Console' : 'Show Host Configuration Console'}
           >
-            <Settings className={`w-4 h-4 ${showOrganizerConsole ? 'animate-spin' : ''}`} />
+            {isAdmin ? (
+              <Settings className={`w-4 h-4 ${showOrganizerConsole ? 'animate-spin' : ''}`} />
+            ) : (
+              <Lock className="w-4 h-4 text-poster-gold" />
+            )}
             <span>{showOrganizerConsole ? 'Hide Config' : 'Show Config'}</span>
           </button>
+
+          {/* Admin Logout button if logged in */}
+          {isAdmin && (
+            <button
+              onClick={handleAdminLogout}
+              className="px-2 sm:px-3 py-1.5 rounded-xl border border-[#ff2d55]/40 bg-poster-card text-[#ff2d55] font-mono text-xs font-extrabold select-none hover:bg-poster-bg hover:text-white transition-all flex items-center gap-1 cursor-pointer active:scale-95"
+              title="Logout from Admin Mode"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          )}
 
           {/* Projector Fullscreen Mode Button */}
           <button
@@ -633,6 +814,104 @@ export default function App() {
           <span>to minimize</span>
         </div>
       )}
+
+      {/* BEAUTIFUL TEAM ADMIN LOGIN MODAL */}
+      <AnimatePresence>
+        {showLoginModal && (
+          <div className="fixed inset-0 z-[150] flex items-center justify-center bg-poster-bg/85 backdrop-blur-md px-4 py-6" id="admin-login-backdrop">
+            {/* Modal Box */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 30 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 30 }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full max-w-sm bg-poster-bg border-2 border-poster-gold rounded-2xl p-6 shadow-2xl relative"
+              id="admin-login-modal"
+            >
+              {/* Starburst Highlight */}
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-poster-gold/10 rounded-full blur-2xl pointer-events-none select-none" />
+
+              {/* Header */}
+              <div className="text-center mb-5 relative">
+                <div className="w-12 h-12 bg-poster-gold/10 rounded-full flex items-center justify-center mx-auto mb-3 border border-poster-gold/30 animate-pulse">
+                  <KeyRound className="w-6 h-6 text-poster-gold" />
+                </div>
+                <h3 className="text-lg font-display font-black text-poster-cream uppercase tracking-wide">
+                  Admin Login
+                </h3>
+                <p className="text-xs text-poster-cream/60 mt-1">
+                  Only authorized team members can access topic and clock configuration.
+                </p>
+              </div>
+
+              {/* Login Form */}
+              <form onSubmit={handleAdminLogin} className="space-y-4 relative">
+                <div>
+                  <label htmlFor="admin-password" className="block text-[10px] font-mono text-poster-gold uppercase tracking-wider mb-1.5 font-bold">
+                    Team Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="admin-password"
+                      type={showPassword ? "text" : "password"}
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder="Enter admin password..."
+                      autoFocus
+                      className="w-full bg-poster-card text-poster-cream px-3 py-2.5 rounded-xl border border-poster-border/60 focus:outline-none focus:border-poster-gold/80 font-sans tracking-wide pr-10 text-sm"
+                    />
+                    
+                    {/* Toggle password visibility */}
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-poster-cream/50 hover:text-poster-cream transition-colors cursor-pointer"
+                      title={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {loginError && (
+                  <p className="text-xs text-[#ff2d55] font-mono mt-1 text-center bg-[#ff2d55]/10 py-1.5 px-3 rounded-lg border border-[#ff2d55]/20 animate-bounce">
+                    ⚠️ {loginError}
+                  </p>
+                )}
+
+                {/* Submit and Cancel Actions */}
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isMuted) playButtonFeedback();
+                      setShowLoginModal(false);
+                      setLoginError('');
+                      setPasswordInput('');
+                    }}
+                    className="flex-1 py-2.5 bg-poster-card hover:bg-poster-bg border border-poster-border rounded-xl text-xs font-mono font-bold text-poster-cream/80 transition-all hover:text-white cursor-pointer active:scale-95"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2.5 bg-poster-gold hover:bg-poster-gold/90 text-poster-bg rounded-xl text-xs font-mono font-extrabold transition-all cursor-pointer shadow-lg active:scale-95"
+                  >
+                    Access Options
+                  </button>
+                </div>
+              </form>
+
+              {/* Hint footer */}
+              <div className="mt-5 pt-3.5 border-t border-poster-border/40 text-center">
+                <span className="text-[9px] font-mono text-poster-cream/40 uppercase tracking-widest block">
+                  Inaara Garden REC Team Secret &bull; June 2026
+                </span>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
