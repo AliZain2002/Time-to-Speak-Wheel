@@ -24,7 +24,9 @@ import {
   History,
   CheckCircle2,
   ListRestart,
-  Settings
+  Settings,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 
 export default function App() {
@@ -68,10 +70,57 @@ export default function App() {
   // Hide/Show Organizer console to ensure it's not interactive for the audience
   const [showOrganizerConsole, setShowOrganizerConsole] = useState(false);
 
+  // Fullscreen / Projector Mode state
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
   // Set tab name on mount and keep it persistent
   useEffect(() => {
     document.title = "Time to Speak Wheel";
+
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+    };
   }, []);
+
+  const handleToggleFullscreen = async () => {
+    if (!isMuted) playButtonFeedback();
+
+    try {
+      if (!document.fullscreenElement && !isFullscreen) {
+        const root = document.getElementById('app-root-container');
+        if (root) {
+          if (root.requestFullscreen) {
+            await root.requestFullscreen();
+          } else if ((root as any).webkitRequestFullscreen) {
+            await (root as any).webkitRequestFullscreen();
+          } else {
+            setIsFullscreen(true);
+          }
+        } else {
+          setIsFullscreen(true);
+        }
+      } else {
+        if (document.fullscreenElement) {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if ((document as any).webkitExitFullscreen) {
+            await (document as any).webkitExitFullscreen();
+          }
+        }
+        setIsFullscreen(false);
+      }
+    } catch (err) {
+      console.warn("Fullscreen toggle failed, falling back to simulated full viewport layout:", err);
+      setIsFullscreen((prev) => !prev);
+    }
+  };
 
   const handleResetToWheel = () => {
     if (!isMuted) playButtonFeedback();
@@ -183,12 +232,14 @@ export default function App() {
       } else if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
         handleResetBoard();
+      } else if (e.key === 'Escape' && isFullscreen) {
+        setIsFullscreen(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [state, isMuted, topics, inactiveIds, isTimerPaused, prepTimeLeft, speechTimeLeft]);
+  }, [state, isMuted, topics, inactiveIds, isTimerPaused, prepTimeLeft, speechTimeLeft, isFullscreen]);
 
   // Standard Enter State Sequence Trigger
   const handleEnterFlow = () => {
@@ -364,7 +415,7 @@ export default function App() {
   const activeTopicsPool = topics.filter((t) => !inactiveIds.has(t.id));
 
   return (
-    <div className="min-h-screen bg-poster-bg text-poster-cream font-sans selection:bg-poster-gold selection:text-poster-bg relative flex flex-col justify-between" id="app-root-container">
+    <div className={`min-h-screen bg-poster-bg text-poster-cream font-sans selection:bg-poster-gold selection:text-poster-bg relative flex flex-col justify-between transition-all duration-300 ${isFullscreen ? 'fixed inset-0 w-screen h-screen z-50 overflow-y-auto pb-12' : ''}`} id="app-root-container">
       {/* Background Decorative Cosmic Starburst Highlights */}
       <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-poster-card/25 rounded-full blur-3xl pointer-events-none select-none" />
       <div className="absolute bottom-10 right-1/4 w-[500px] h-[500px] bg-poster-orange/5 rounded-full blur-3xl pointer-events-none select-none" />
@@ -411,6 +462,20 @@ export default function App() {
           >
             <Settings className={`w-4 h-4 ${showOrganizerConsole ? 'animate-spin' : ''}`} />
             <span>{showOrganizerConsole ? 'Hide Config' : 'Show Config'}</span>
+          </button>
+
+          {/* Projector Fullscreen Mode Button */}
+          <button
+            onClick={handleToggleFullscreen}
+            className={`px-3 py-1.5 rounded-xl border transition-all flex items-center gap-1.5 cursor-pointer text-xs font-mono font-extrabold select-none ${
+              isFullscreen
+                ? 'bg-poster-gold text-poster-bg border-poster-gold shadow-lg hover:scale-105 active:scale-95'
+                : 'bg-poster-card text-poster-cream/80 border-poster-border hover:bg-poster-bg hover:text-white hover:scale-105 active:scale-95'
+            }`}
+            title={isFullscreen ? 'Exit Projector Fullscreen Mode' : 'Enter Projector Fullscreen Mode'}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4 animate-pulse" /> : <Maximize2 className="w-4 h-4" />}
+            <span>{isFullscreen ? 'Exit Full' : 'Fullscreen'}</span>
           </button>
 
           {/* Mute Audio Toggle Button */}
@@ -554,6 +619,20 @@ export default function App() {
           INAARA GARDEN REC Presents &bull; TIME TO SPEAK &bull; Friday 26th June 2026
         </p>
       </footer>
+
+      {isFullscreen && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[101] bg-poster-bg/95 border border-poster-gold/50 px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-3 text-xs font-mono text-poster-cream backdrop-blur-md">
+          <span className="w-2 h-2 rounded-full bg-poster-gold animate-ping" />
+          <span>🖥️ <strong>Projector Mode Active</strong> &bull; Press</span>
+          <button
+            onClick={handleToggleFullscreen}
+            className="bg-poster-gold hover:bg-poster-gold/80 hover:scale-105 active:scale-95 text-poster-bg px-2 py-0.5 rounded font-bold uppercase text-[10px] transition-all cursor-pointer"
+          >
+            Esc
+          </button>
+          <span>to minimize</span>
+        </div>
+      )}
     </div>
   );
 }

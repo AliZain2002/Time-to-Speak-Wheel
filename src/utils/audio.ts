@@ -90,56 +90,99 @@ export function playBellRinger() {
   } catch (err) {}
 }
 
-// 4. Short bleep sound for 3-2-1 countdown
+// 4. Crisp, deep, mechanical digital beep for the 3-2-1 countdown
 export function playCountdownBeep(isFinal: boolean = false) {
   try {
     const ctx = getAudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const now = ctx.currentTime;
 
-    osc.type = 'sine';
     if (isFinal) {
-      // High pitched start sound!
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(1100, ctx.currentTime + 0.25);
-      gain.gain.setValueAtTime(0.2, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      // Magnificent high-energy major signal chime to signal START!
+      const frequencies = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6 Triad
+      frequencies.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        
+        osc.type = i === 3 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.05, now + 0.35);
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.55);
+      });
     } else {
-      osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
-      gain.gain.setValueAtTime(0.15, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+      // Punchy digital retro beep
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc1.type = 'sine';
+      osc2.type = 'triangle';
+
+      osc1.frequency.setValueAtTime(587.33, now); // D5
+      osc2.frequency.setValueAtTime(1174.66, now); // D6 (harmonic)
+
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.2);
+      osc2.stop(now + 0.2);
     }
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start();
-    osc.stop(ctx.currentTime + (isFinal ? 0.4 : 0.2));
   } catch (err) {}
 }
 
-// 5. Friendly multi-harmonic buzzer (speech timer ended)
+// 5. Loud, intense, repeating digital alarm stopwatch timer buzzer
 export function playEndBuzzer() {
   try {
     const ctx = getAudioContext();
     const now = ctx.currentTime;
     
-    // Play a friendly success chime or fanfare rather than a depressing buzzer
-    const notes = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5 arpeggio
-    
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
+    // Play 5 intense alarm pulse cycles: BEEP! BEEP! BEEP! BEEP! BEEP!
+    const pulseCount = 5;
+    const pulseDuration = 0.15; // length of each beep
+    const pulseInterval = 0.28; // time between onset of beeps
+
+    for (let i = 0; i < pulseCount; i++) {
+      const beepStart = now + i * pulseInterval;
+      
+      // Dual oscillators with detuning to simulate industrial/hardware resonance
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.12);
-      
-      gain.gain.setValueAtTime(0.12, now + idx * 0.12);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.4);
-      
-      osc.connect(gain);
+
+      // Sawtooth gives the powerful buzz, Triangle rounds it out with volume weight
+      osc1.type = 'sawtooth';
+      osc2.type = 'triangle';
+
+      osc1.frequency.setValueAtTime(680, beepStart); // 680 Hz standard alert pitch
+      osc2.frequency.setValueAtTime(685, beepStart); // Slightly detuned for flanging vibration
+
+      // Intense attack and release curves
+      gain.gain.setValueAtTime(0.001, beepStart);
+      gain.gain.linearRampToValueAtTime(0.24, beepStart + 0.02); // VERY LOUD AND CRISP ATTACK
+      gain.gain.setValueAtTime(0.24, beepStart + pulseDuration - 0.03);
+      gain.gain.linearRampToValueAtTime(0.001, beepStart + pulseDuration);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + idx * 0.12);
-      osc.stop(now + idx * 0.12 + 0.45);
-    });
+
+      osc1.start(beepStart);
+      osc2.start(beepStart);
+      
+      osc1.stop(beepStart + pulseDuration + 0.02);
+      osc2.stop(beepStart + pulseDuration + 0.02);
+    }
   } catch (err) {}
 }
