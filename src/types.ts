@@ -15,3 +15,15 @@ export type AppState =
   | 'COUNTDOWN'       // 3, 2, 1 phase
   | 'SPEECH_RUNNING'  // 2-minute timer active
   | 'SPEECH_DONE';    // Speech timer ended, showing celebration
+
+export interface Round3Student {
+  id: number;
+  className: string;
+  studentName: string;
+  topic: {
+    textEn: string;
+    textUr: string;
+  } | null;
+  isFinished: boolean;
+  isTopicRevealed: boolean;
+}
