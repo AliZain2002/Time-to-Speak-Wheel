@@ -371,7 +371,7 @@ export default function App() {
     setPrepTimeLeft(30);
     setSpeechTimeLeft(120);
     setIsTimerPaused(false);
-    setState('PREP_RUNNING');
+    setState('TOPIC_SHOWN');
     
     // Auto-remove standard selected topics from active options and queue
     setInactiveIds((prev) => {
