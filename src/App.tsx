@@ -15,7 +15,6 @@ const ROUND3_TOPICS_POOL: Record<string, { en: string; ur: string }[]> = {
     { en: "Cultural Impact of the Western Culture on Pakistan and other Asian countries", ur: "پاکستان اور دیگر ایشیائی ممالک پر مغربی ثقافت کے ثقافتی اثرات" }
   ],
   "8": [
-    { en: "What was pre islamic Arabia like?", ur: "اسلام سے پہلے کا عرب کیسا تھا؟" },
     { en: "Impact of Prophet Muhammad on Arabia", ur: "عرب پر حضرت محمد ﷺ کے اثرات" },
     { en: "What qualities do you look for in a leader/caliph.", ur: "آپ ایک رہنما یا خلیفہ میں کیا خصوصیات دیکھتے ہیں؟" }
   ],
