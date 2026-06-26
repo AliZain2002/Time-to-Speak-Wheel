@@ -60,7 +60,9 @@ import {
   Pause,
   Users,
   Award,
-  UserPlus
+  UserPlus,
+  Trash2,
+  Plus
 } from 'lucide-react';
 
 export default function App() {
@@ -90,6 +92,7 @@ export default function App() {
 
   // App sequence state
   const [state, setState] = useState<AppState>('IDLE');
+  const isSpeechPhase = state === 'COUNTDOWN' || state === 'SPEECH_RUNNING' || state === 'SPEECH_DONE';
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
 
   // Timers and Countdowns
@@ -574,6 +577,29 @@ export default function App() {
     setRandomlyPickedIdx(null);
     setDrawDisplayIdx(null);
     setState('IDLE');
+  };
+
+  const handleAddRound3Speaker = () => {
+    if (!isMuted) playButtonFeedback();
+    setRound3Students(prev => {
+      const nextId = prev.length > 0 ? Math.max(...prev.map(s => s.id)) + 1 : 1;
+      return [
+        ...prev,
+        { id: nextId, className: '', studentName: '', topic: null, isFinished: false, isTopicRevealed: false }
+      ];
+    });
+  };
+
+  const handleRemoveRound3Speaker = (id: number) => {
+    if (!isMuted) playButtonFeedback();
+    setRound3Students(prev => {
+      if (prev.length <= 1) return prev;
+      const updated = prev.filter(s => s.id !== id);
+      return updated.map((s, idx) => ({ ...s, id: idx + 1 }));
+    });
+    setActiveRound3Idx(null);
+    setRandomlyPickedIdx(null);
+    setDrawDisplayIdx(null);
   };
 
   // Actions from Subcomponents
@@ -1094,38 +1120,40 @@ export default function App() {
                 </div>
               </motion.div>
             ) : (
-              /* When selection is active, show the 2-column layout (the timer box "comes in") */
+              /* When selection is active, show the layout (2-column split or centered focused speech block) */
               <motion.div
-                key="split-timer"
+                key={isSpeechPhase ? "focused-speech-timer" : "split-timer"}
                 initial={{ opacity: 0, scale: 0.98, y: 15 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.98, y: -15 }}
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center justify-center w-full"
+                className={isSpeechPhase ? "flex flex-col items-center justify-center w-full" : "grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center justify-center w-full"}
                 id="active-timer-split-layout"
               >
-                {/* LEFT PANEL: Smaller secondary-stage wheel for visual reference */}
-                <section className="lg:col-span-5 flex flex-col items-center justify-center w-full" id="wheel-layout-area-split">
-                  <div className="w-full max-w-sm flex flex-col items-center">
-                    <div className="relative mb-4 transform scale-90 sm:scale-95 transition-all duration-350 origin-center opacity-80 pointer-events-none">
-                      <TopicWheel
-                        topics={activeTopicsPool}
-                        isSpinning={state === 'SPINNING'}
-                        onSpinStart={handleSpinStart}
-                        onSpinEnd={handleSpinEnd}
-                        disabled={true}
-                        selectedTopicId={selectedTopic?.id || null}
-                      />
-                    </div>
+                {!isSpeechPhase && (
+                  /* LEFT PANEL: Smaller secondary-stage wheel for visual reference (hidden during speech block) */
+                  <section className="lg:col-span-5 flex flex-col items-center justify-center w-full" id="wheel-layout-area-split">
+                    <div className="w-full max-w-sm flex flex-col items-center">
+                      <div className="relative mb-4 transform scale-90 sm:scale-95 transition-all duration-350 origin-center opacity-80 pointer-events-none">
+                        <TopicWheel
+                          topics={activeTopicsPool}
+                          isSpinning={state === 'SPINNING'}
+                          onSpinStart={handleSpinStart}
+                          onSpinEnd={handleSpinEnd}
+                          disabled={true}
+                          selectedTopicId={selectedTopic?.id || null}
+                        />
+                      </div>
 
-                    <div className="w-full max-w-xs bg-poster-card/30 border border-poster-border/30 rounded-xl p-2 text-center flex items-center justify-center gap-2 text-[10px] font-mono text-poster-cream/60">
-                      <span>🔒 Selection Completed</span>
+                      <div className="w-full max-w-xs bg-poster-card/30 border border-poster-border/30 rounded-xl p-2 text-center flex items-center justify-center gap-2 text-[10px] font-mono text-poster-cream/60">
+                        <span>🔒 Selection Completed</span>
+                      </div>
                     </div>
-                  </div>
-                </section>
+                  </section>
+                )}
 
-                {/* RIGHT PANEL: Slide-in active timer panel container */}
-                <section className="lg:col-span-7 flex flex-col items-center justify-center w-full" id="timer-layout-area-split">
+                {/* RIGHT PANEL / CENTER PANEL: Slide-in active timer panel container */}
+                <section className={isSpeechPhase ? "w-full max-w-4xl flex flex-col items-center justify-center" : "lg:col-span-7 flex flex-col items-center justify-center w-full"} id="timer-layout-area-split">
                   <TimerPanel
                     state={state}
                     selectedTopic={selectedTopic}
@@ -1210,11 +1238,22 @@ export default function App() {
                                   </span>
                                   Speaker Slot {student.id}
                                 </span>
-                                {student.topic && (
-                                  <span className="text-[9px] font-mono uppercase bg-emerald-950/40 text-emerald-400 border border-emerald-900/40 px-2 py-0.5 rounded-full">
-                                    Ready
-                                  </span>
-                                )}
+                                <div className="flex items-center gap-2">
+                                  {student.topic && (
+                                    <span className="text-[9px] font-mono uppercase bg-emerald-950/40 text-emerald-400 border border-emerald-900/40 px-2 py-0.5 rounded-full">
+                                      Ready
+                                    </span>
+                                  )}
+                                  {round3Students.length > 1 && (
+                                    <button
+                                      onClick={() => handleRemoveRound3Speaker(student.id)}
+                                      className="p-1 hover:text-[#ff2d55] text-poster-cream/40 transition-colors rounded hover:bg-[#ff2d55]/10 cursor-pointer"
+                                      title="Remove Speaker Slot"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
                               </div>
 
                               <div className="space-y-2">
@@ -1248,6 +1287,14 @@ export default function App() {
                               </div>
                             </div>
                           ))}
+
+                          <button
+                            onClick={handleAddRound3Speaker}
+                            className="w-full py-2.5 bg-poster-gold/5 border border-dashed border-poster-gold/30 hover:border-poster-gold hover:bg-poster-gold/10 text-poster-gold rounded-xl font-mono text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 hover:scale-[1.01]"
+                          >
+                            <Plus className="w-4 h-4" />
+                            Add Speaker Slot
+                          </button>
                         </div>
                       </div>
 
@@ -1259,7 +1306,7 @@ export default function App() {
                           Clear Setup
                         </button>
                         <span className="text-[10px] font-mono text-poster-cream/30 uppercase tracking-widest text-right">
-                          4 slots required
+                          {round3Students.length} slots active
                         </span>
                       </div>
                     </div>
